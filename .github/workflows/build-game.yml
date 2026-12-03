@@ -93,12 +93,12 @@ jobs:
       - name: Make IPA
         run: |
           brew install ldid
-          cd export/release/ios/build/Release-iphoneos/ImpostorLegacy.app
-          ldid -S../../../ImpostorLegacy/ImpostorLegacy.entitlements ImpostorLegacy
+          cd export/release/ios/build/Release-iphoneos/Funkin-NetSlice.app
+          ldid -S../../../ImpostorLegacy/Funkin-NetSlice.entitlements Funkin-NetSlice
           cd ..
           mkdir Payload
-          mv ImpostorLegacy.app Payload
-          zip -r ImpostorLegacy.ipa Payload
+          mv Funkin-NetSlice.app Payload
+          zip -r Funkin-NetSlice.ipa Payload
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v7
