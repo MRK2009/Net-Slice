@@ -44,7 +44,9 @@ jobs:
           haxelib run lime config ANDROID_NDK_ROOT $ANDROID_NDK_LATEST_HOME -nocffi
           haxelib run lime config JAVA_HOME $JAVA_HOME_17_X64 -nocffi
           haxelib run lime config ANDROID_SETUP true -nocffi
-          haxelib run lime rebuild android -release
+
+      - name: Rebuild Lime
+        run: haxelib run lime rebuild android -release
 
       - name: Compile
         run: haxelib run lime build android -release -D ${{ inputs.buildFlags }}
@@ -54,4 +56,53 @@ jobs:
         with:
           name: Net Slice (Android)
           path: export/release/android/bin/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+  iOS:
+    name: Build iOS
+    runs-on: macos-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Setup Haxe
+        uses: krdlab/setup-haxe@v2
+        with:
+          haxe-version: ${{ env.HAXE_VER }}
+          
+      - name: Authenticate Git for Private Repositories
+        run: git config --global url."https://${{ secrets.ORG_PAT_TOKEN }}@github.com/".insteadOf "git@github.com:"
+
+      - name: Setup hmm and libraries
+        run: |
+          haxelib --global git haxelib https://github.com/FunkinCrew/haxelib.git
+          haxelib --global git hmm  https://github.com/FunkinCrew/hmm.git
+          haxelib --global run hmm install -q
+          haxelib --global fixrepo
+          haxelib --global list
+          pushd .haxelib/hxcpp/git/tools/hxcpp && haxe compile.hxml && popd
+
+      - name: Rebuild Lime
+        run: haxelib run lime rebuild ios -release
+
+      - name: Compile
+        run: haxelib run lime build ios -nosign -release -D ${{ inputs.buildFlags }}
+
+      - name: Make IPA
+        run: |
+          brew install ldid
+          cd export/release/ios/build/Release-iphoneos/ImpostorLegacy.app
+          ldid -S../../../ImpostorLegacy/ImpostorLegacy.entitlements ImpostorLegacy
+          cd ..
+          mkdir Payload
+          mv ImpostorLegacy.app Payload
+          zip -r ImpostorLegacy.ipa Payload
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: Net Slice (iOS)
+          path: export/release/ios/build/Release-iphoneos/*.ipa
           if-no-files-found: error
